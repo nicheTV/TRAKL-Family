@@ -48,7 +48,10 @@ class _MainAppState extends State<MainApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _initLinks();
-      if (Platform.isAndroid || Platform.isIOS) {
+      // iOS push registration is intentionally deferred until APNs credentials
+      // and Apple signing/provisioning are available. Firebase Core remains
+      // initialized on iOS so the platform configuration is ready for later.
+      if (Platform.isAndroid) {
         await PushService.init();
       }
       await rateMyApp.init();
