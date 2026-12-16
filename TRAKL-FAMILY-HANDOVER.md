@@ -208,3 +208,15 @@ The backend, its production Fly.io service, database, and web frontend are separ
 5. Update this handover with actual test results and any remaining blockers.
 
 **Current immediate state:** namespace approved; identity migration pending; Firebase replacement and signing setup pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured but successful run not yet confirmed.
+
+
+### Post-commit verification — 2026-12-16
+
+- Re-fetched Android Gradle, Android manifest, iOS Info.plist, iOS Xcode project, pubspec, Flutter entry point, and handover from `trakl-production` after the identity commit.
+- Confirmed the approved identifier is present in Android Gradle, Android manifest, iOS Info.plist, and iOS Runner/RunnerTests bundle settings.
+- Confirmed no inherited `DEVELOPMENT_TEAM` assignment or Google service plist reference remains in the Xcode project.
+- Confirmed the inherited Android Firebase JSON, iOS Firebase plist, FlutterFire options, Firebase CLI project map, and old Android MainActivity path all return HTTP 404 from the branch. New MainActivity is present at the approved Kotlin package path.
+- Scanned all top-level Dart source files under `lib/` for old Dart package imports; all occurrences were migrated to `package:trakl_family/`.
+- Confirmed `main.dart` no longer initializes Firebase, configures Crashlytics, or starts push registration. Push implementation remains dormant pending TRAKL Family Firebase setup.
+- GitHub Actions API currently reports zero workflow runs for `trakl-production`; the analysis workflow is present, but no CI execution/result is available yet.
+- Flutter dependency resolution, static analysis, and Android/iOS builds have not been executed in this session. Treat the identity changes as committed and source-checked, not build-validated.
