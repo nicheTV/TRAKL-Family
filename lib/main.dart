@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:material_ui/material_ui.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:app_links/app_links.dart';
 import 'package:rate_my_app/rate_my_app.dart';
@@ -20,6 +22,11 @@ final mainScreenKey = GlobalKey<MainScreenState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Firebase is configured for Android. Initialize iOS after its own app
+  // registration and GoogleService-Info.plist are added.
+  if (Platform.isAndroid) {
+    await Firebase.initializeApp();
+  }
   await Preferences.init();
   await GeolocationService.tracker.init(Preferences.buildConfig());
   await PasswordService.migrate();
@@ -42,6 +49,9 @@ class _MainAppState extends State<MainApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _initLinks();
+      if (Platform.isAndroid) {
+        await PushService.init();
+      }
       await rateMyApp.init();
       final dialogContext = navigatorKey.currentContext;
       if (dialogContext != null && dialogContext.mounted && rateMyApp.shouldOpenDialog) {
