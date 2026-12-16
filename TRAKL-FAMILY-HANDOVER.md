@@ -97,7 +97,8 @@ Android Firebase SDK integration is now source-configured:
 - `android/app/build.gradle.kts` applies `com.google.gms.google-services`.
 - `pubspec.yaml` already contained `firebase_core: ^5.0.0` and `firebase_messaging: ^17.0.0`; no duplicate dependencies were added.
 - `lib/main.dart` calls `Firebase.initializeApp()` on Android only.
-- Android post-frame startup calls the existing `PushService.init()`, which requests notification permission, registers the background handler, listens for messages/token registration, and attempts token upload through the existing client flow.
+- Android post-frame startup calls the existing `PushService.init()`, which requests notification permission, registers the background handler, listens for messages/Firebase Installation ID registration, and attempts FID upload through the existing client flow.
+- `android/app/src/main/AndroidManifest.xml` enables `firebase_messaging_installation_id_enabled=true`, required by the Firebase Messaging 17.x FID registration API.
 
 The Firebase client config contains an API key intended to be embedded in the Android client. It is not a private service-account key. Configure appropriate API restrictions in Google Cloud/Firebase; never place service-account private keys, signing keys, or private credentials in this repository.
 
@@ -108,7 +109,8 @@ The Firebase client config contains an API key intended to be embedded in the An
 - Firebase Analytics, Gemini, Crashlytics, and other optional products have not been enabled or integrated.
 - The existing push handler supports Traccar client commands, but FCM delivery is not yet proven end-to-end.
 - Successful token upload depends on a valid device ID and server URL in app preferences and a reachable compatible TRAKL server endpoint.
-- Server-side Firebase sender credentials/configuration have not been verified. Do not claim parent remote commands work until server configuration, token registration, and actual command delivery are tested.
+- Source-level compatibility with the current TRAKL backend is verified: its `FirebaseCommandSender` treats 22-character values as Firebase Installation IDs and calls `addFid()`; other values are sent as registration tokens. Its OsmAnd decoder accepts the `notificationToken` field and passes it to `updateNotificationToken()`.
+- Server-side Firebase service-account credentials/configuration have not been verified. Do not claim parent remote commands work until runtime credentials, device FID registration, and actual command delivery are tested.
 - The client config file does not grant server-side send capability. Backend service-account credentials must be stored in a secure server secret manager, never in Git.
 - No inherited Traccar Firebase project configuration is to be restored.
 - Android/iOS signing credentials remain separate and unconfigured; do not commit keystores or `key.properties`.
@@ -218,6 +220,8 @@ The backend, its production Fly.io service, database, and web frontend are separ
 - Identity migration was verified by re-fetching the Android Gradle files, Android manifest, iOS Info.plist, iOS Xcode project, pubspec, Flutter entry point, and handover. Approved app identifiers and Dart package imports were confirmed in the relevant source files.
 - Inherited Traccar Firebase configuration was removed during identity isolation. The new TRAKL Family Android Firebase config has since been added at `android/app/google-services.json`.
 - Android Firebase Gradle integration was re-fetched and confirmed: Google Services plugin version `4.6.0` is declared in the Android root Gradle file and applied to the app module.
+- Android manifest was updated to enable Firebase Installation ID registration, required by firebase_messaging 17.x.
+- Current TRAKL backend source was inspected without modifying it: `FirebaseCommandSender` supports FIDs through `MulticastMessage.addFid()` for 22-character IDs; the OsmAnd decoder accepts `notificationToken` and calls `updateNotificationToken()`. This verifies source-level protocol compatibility, not live server credentials or delivery.
 - The supplied Firebase configuration was checked: project ID `trakl-family`, project number `989739099824`, and Android package `com.bignicheinnovation.traklfamily`.
 - `lib/main.dart` initializes Firebase on Android and starts the existing PushService after the first frame. iOS initialization remains gated pending iOS Firebase registration/configuration.
 - Existing Flutter dependencies already include Firebase Core and Firebase Messaging; no duplicate dependencies were added.
