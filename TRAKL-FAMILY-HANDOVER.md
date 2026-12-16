@@ -97,7 +97,8 @@ Android Firebase SDK integration is now source-configured:
 - `android/app/build.gradle.kts` applies `com.google.gms.google-services`.
 - `pubspec.yaml` already contained `firebase_core: ^5.0.0` and `firebase_messaging: ^17.0.0`; no duplicate dependencies were added.
 - `lib/main.dart` calls `Firebase.initializeApp()` on Android and iOS, each using its platform-specific native configuration.
-- Android and iOS post-frame startup call the existing `PushService.init()`, which requests notification permission, registers the background handler, listens for messages/Firebase Installation ID registration, and attempts FID upload through the existing client flow.
+- Android post-frame startup calls the existing `PushService.init()`, which requests notification permission, registers the background handler, listens for messages/Firebase Installation ID registration, and attempts FID upload through the existing client flow.
+- iOS push-service startup is now deliberately gated off until APNs credentials and Apple signing/provisioning are available. Firebase Core and the iOS plist remain integrated; this keeps the iOS target buildable without attempting push registration or prompting for notification permission.
 - `android/app/src/main/AndroidManifest.xml` enables `firebase_messaging_installation_id_enabled=true`, required by the Firebase Messaging 17.x FID registration API.
 
 The Firebase client config contains an API key intended to be embedded in the Android client. It is not a private service-account key. Configure appropriate API restrictions in Google Cloud/Firebase; never place service-account private keys, signing keys, or private credentials in this repository.
@@ -179,7 +180,8 @@ The next validation work is:
 2. Run `flutter analyze`.
 3. Build the Android debug APK.
 4. Resolve any compile or plugin integration errors found by those commands.
-5. Configure the APNs authentication key in Firebase Cloud Messaging, then validate iOS build, APNs registration, FCM token upload, and authorized push delivery.
+5. Build and validate the iOS target without code signing first (simulator build on macOS/Xcode); APNs is not a prerequisite for compilation.
+6. When Apple Developer access returns, configure APNs and signing/provisioning, then validate iOS device install, APNs registration, FCM token upload, and authorized push delivery.
 6. Verify FCM token registration and actual push delivery separately from build success.
 
 Do not claim a successful build, static analysis, or push test until the relevant command/test has actually completed.
@@ -209,11 +211,13 @@ The backend, its production Fly.io service, database, and web frontend are separ
 2. Build the Android debug APK and resolve any Firebase/Gradle/plugin issues.
 3. Test Android FCM token registration against the TRAKL endpoint using a configured test device.
 4. Verify backend Firebase sender credentials/configuration securely, then test an authorized `positionSingle` command.
-5. Upload an Apple APNs authentication key to Firebase Cloud Messaging (owner action), configure valid Apple signing/provisioning, then build and test iOS push.
-6. Add owner signing credentials only through secure local/CI secret handling.
+5. Produce a macOS/Xcode iOS simulator build with code signing disabled; this validates the iOS compile path without an Apple Developer account.
+6. For a physical iPhone install or distributable device IPA, obtain Apple Developer access and configure signing/provisioning. APNs can remain disabled until push delivery is required.
+7. Later, upload the APNs authentication key to Firebase Cloud Messaging and test iOS push independently of build success.
+8. Add owner signing credentials only through secure local/CI secret handling.
 7. Update this handover with actual build/test outcomes.
 
-**Current immediate state:** app identity migration committed; Android and iOS Firebase client configuration and SDK startup committed but unverified by build; APNs credentials and Apple signing pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured.
+**Current immediate state:** app identity migration committed; Android Firebase client configuration and push startup are implemented but unverified by build; iOS Firebase Core configuration is integrated while iOS push startup is intentionally deferred; APNs and Apple signing remain pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured.
 
 ### Post-commit verification — 2026-12-16
 
@@ -242,16 +246,35 @@ Source changes committed on `trakl-production`:
 - Added `ios/Runner/GoogleService-Info.plist` using the exact Xcode/Firebase filename.
 - Added a PBXFileReference and PBXBuildFile entry and included the plist in the Runner target's Resources build phase.
 - Updated `lib/main.dart` to initialize Firebase on both Android and iOS using their respective native configuration files.
-- Enabled the existing `PushService.init()` on both Android and iOS after the first frame.
+- Initially enabled the existing `PushService.init()` on both platforms; this was subsequently narrowed to Android only while iOS APNs/signing access is unavailable.
 - Preserved the existing `UIBackgroundModes` entries, including `remote-notification`, and the existing `aps-environment=development` entitlement.
 - Removed the inherited Xcode Crashlytics symbol-upload build phase because Crashlytics is not integrated in this product and that script would introduce an unnecessary FlutterFire CLI/build dependency.
 
 iOS push boundary:
-- Firebase Messaging permission request and registration are now invoked by the shared Flutter push service on iOS.
-- The Apple Push Notification service (APNs) authentication key has not yet been uploaded to Firebase. The owner must create an APNs key in the Apple Developer account and upload the `.p8` key, Key ID, and Team ID in Firebase Console → Project settings → Cloud Messaging. Do not commit the `.p8` key or send it in chat.
+- iOS push registration is currently intentionally disabled in `lib/main.dart`. The app does not request notification permission, register with APNs/FCM, upload an iOS push identifier, or receive remote commands on iOS in this interim configuration.
+- The Apple Push Notification service (APNs) authentication key has not yet been uploaded to Firebase. This blocks iOS push delivery, not compilation of the iOS target. When access returns, the owner can create an APNs key in the Apple Developer account and upload the `.p8` key, Key ID, and Team ID in Firebase Console → Project settings → Cloud Messaging. Do not commit the `.p8` key or send it in chat.
 - The current Runner entitlement declares the development APNs environment. Actual signed builds require an Apple Developer team, an App ID with Push Notifications capability, and matching provisioning/signing. Production signing must use the production APNs entitlement generated by the selected provisioning profile; do not hardcode a production entitlement without provisioning.
 - The Xcode project already has remote-notification background mode. Background/silent push behavior still requires device-level testing and correct APNs payload delivery.
 - No iOS build, device install, APNs registration, FCM token upload, or end-to-end push delivery has been run. These changes are **implemented but unverified**.
 - The Firebase plist contains a client API key; it is expected in a client app configuration. Never add private APNs keys, Apple signing credentials, or Firebase service-account keys to Git.
 
 The iOS Xcode project also had an inherited Crashlytics symbol-upload build phase despite Crashlytics not being included in the app dependencies. That inactive phase was removed; Firebase Core and Messaging remain enabled.
+
+
+### iOS build without Apple Developer access — 2026-12-16
+
+The owner cannot currently access the Apple Developer account and has explicitly prioritized obtaining an iOS build while accepting that iOS push delivery can wait.
+
+Interim implementation:
+- iOS Firebase Core configuration remains in place (`GoogleService-Info.plist` is still included in the Runner target).
+- `lib/main.dart` initializes Firebase Core on iOS, but now calls `PushService.init()` only on Android.
+- This prevents the iOS app from requesting notification permission or attempting APNs/FCM registration/token upload while APNs credentials and Apple signing access are unavailable.
+- Android push behavior is unchanged.
+- iOS remote push commands are unavailable in this interim state; this is intentional, not a build failure.
+
+Build strategy and constraints:
+- APNs credentials are **not required to compile** the iOS target.
+- A macOS machine with Xcode is required for an actual Flutter iOS build. A simulator build can be produced without an Apple Developer account and without code signing.
+- A simulator artifact is for the iOS Simulator, not a physical iPhone.
+- A device-targeted unsigned build may be compiled with code signing disabled, but it cannot be installed on a normal iPhone without valid signing/provisioning. A signed device IPA and App Store/TestFlight distribution require appropriate Apple account access and signing assets.
+- No iOS build has yet been run. The next validation target is an iOS Simulator build on macOS/Xcode, followed by a device-signed build when Apple access is restored.
