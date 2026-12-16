@@ -22,9 +22,8 @@ final mainScreenKey = GlobalKey<MainScreenState>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Firebase is configured for Android. Initialize iOS after its own app
-  // registration and GoogleService-Info.plist are added.
-  if (Platform.isAndroid) {
+  // Android and iOS each load their platform-specific Firebase configuration.
+  if (Platform.isAndroid || Platform.isIOS) {
     await Firebase.initializeApp();
   }
   await Preferences.init();
@@ -49,7 +48,7 @@ class _MainAppState extends State<MainApp> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _initLinks();
-      if (Platform.isAndroid) {
+      if (Platform.isAndroid || Platform.isIOS) {
         await PushService.init();
       }
       await rateMyApp.init();
