@@ -59,58 +59,59 @@ The user inspected GitHub Actions repository secrets, variables, environments, a
 
 ## 4. Approved permanent app identity
 
-The user explicitly selected:
+The user explicitly selected the permanent application identifier:
 
 ```text
 com.bignicheinnovation.traklfamily
 ```
 
-Use this consistently as:
-- Android `applicationId`
-- Android Gradle `namespace`
-- iOS `PRODUCT_BUNDLE_IDENTIFIER`
-- Android custom URL/deep-link scheme
-- iOS custom URL scheme
-
 Human-readable app display name: **TRAKL Family**.
 
-The identifier is approved, but the identity migration has **not yet been implemented or committed** as of this handover.
+The identity migration is implemented and committed on `trakl-production`:
+- Initial identity migration: `f642a539d2508567eef1595609e0f23db60578be` (see Git history for authoritative SHA; do not rely on abbreviated handover text).
+- Verification/handover follow-up: `f27201171a95c8236780793f4f9d87f3d8304bb5`.
 
-### Freshly inspected current values
+Verified source changes include Android namespace/applicationId, Android manifest label and URL scheme, Kotlin MainActivity package/path, iOS display name, bundle identifiers and URL scheme, iOS heartbeat task identifier, Dart package name/imports, and README identity. Inherited Apple team assignments were removed rather than guessed.
 
-- Android Gradle file is `android/app/build.gradle.kts` (not `.gradle`).
-- Android `namespace` and `applicationId` are both currently `org.traccar.client`.
-- Android manifest app label is `Traccar Client`; its custom URL scheme is `org.traccar.client`.
-- iOS `CFBundleDisplayName` is `Traccar Client`.
-- iOS URL scheme is `org.traccar.client`.
-- iOS background task identifier is `org.traccar.client.heartbeat`.
-- iOS Xcode project still contains an inherited `DEVELOPMENT_TEAM` assignment and bundle ID `org.traccar.client.TraccarClient`.
-- Flutter `pubspec.yaml` package name is `traccar_client`; description is `Traccar Client`.
-- README still describes and links to the upstream Traccar Client product.
+Current Android Gradle source has:
+- `namespace = "com.bignicheinnovation.traklfamily"`
+- `applicationId = "com.bignicheinnovation.traklfamily"`
 
-The iOS RunnerTests target uses a separate `com.example...` test bundle identifier; inspect and decide whether to align it, without confusing it with the app bundle identifier.
+The Android and iOS app identities are source-level verified. A full Flutter/Android/iOS build has not yet been verified.
 
 ## 5. Firebase and signing boundary
 
-The repository currently contains inherited upstream Firebase configuration:
-- `android/app/google-services.json`
-- `ios/Runner/GoogleService-Info.plist`
-- `lib/firebase_options.dart`
+### TRAKL Family Firebase project
 
-The Android app Gradle file applies Google Services and Firebase Crashlytics plugins. The iOS Xcode project includes the Google service plist as a build resource.
+The owner created a dedicated Firebase project:
+- Project ID: `trakl-family`
+- Project number: `989739099824`
+- Android Firebase app ID: `1:989739099824:android:ec194596b3658b7e683d75`
+- Registered Android package: `com.bignicheinnovation.traklfamily`
 
-These files/configuration are associated with the original Traccar Client Firebase project (`traccar-client-app`) and must not be used for TRAKL Family. Do not invent replacement Firebase values, and do not leave the original Firebase project silently active in a distributable TRAKL Family build.
+The owner supplied the Android client configuration. It was checked against the approved package ID and committed to:
+`android/app/google-services.json`.
 
-Next steps:
-1. Inspect Firebase initialization and all Firebase-dependent code paths.
-2. Determine a safe interim development configuration that does not accidentally initialize or ship against the upstream project.
-3. Have the owner create/identify the TRAKL Family Firebase project and register the exact approved Android and iOS identifiers.
-4. Replace the Android/iOS Firebase files and regenerate FlutterFire options from that project.
-5. Verify push-token registration and message delivery independently.
-6. Remove inherited Apple development-team assignments or replace them only when the owner's correct Apple team/signing setup is available. Do not guess a Team ID.
-7. Inspect local Android signing references; do not commit keystores or `key.properties`.
+Android Firebase SDK integration is now source-configured:
+- `android/build.gradle.kts` declares Google Services Gradle plugin version `4.6.0` with `apply false`.
+- `android/app/build.gradle.kts` applies `com.google.gms.google-services`.
+- `pubspec.yaml` already contained `firebase_core: ^5.0.0` and `firebase_messaging: ^17.0.0`; no duplicate dependencies were added.
+- `lib/main.dart` calls `Firebase.initializeApp()` on Android only.
+- Android post-frame startup calls the existing `PushService.init()`, which requests notification permission, registers the background handler, listens for messages/token registration, and attempts token upload through the existing client flow.
 
-Firebase client config identifiers/API keys are not equivalent to private service-account credentials, but the project association is still wrong and must be replaced.
+The Firebase client config contains an API key intended to be embedded in the Android client. It is not a private service-account key. Configure appropriate API restrictions in Google Cloud/Firebase; never place service-account private keys, signing keys, or private credentials in this repository.
+
+### Platform and operational boundaries
+
+- Android Firebase configuration is **implemented but not build-validated**.
+- iOS has not yet been registered in this Firebase project; do not initialize Firebase on iOS until its own `GoogleService-Info.plist` and Flutter/native configuration are added.
+- Firebase Analytics, Gemini, Crashlytics, and other optional products have not been enabled or integrated.
+- The existing push handler supports Traccar client commands, but FCM delivery is not yet proven end-to-end.
+- Successful token upload depends on a valid device ID and server URL in app preferences and a reachable compatible TRAKL server endpoint.
+- Server-side Firebase sender credentials/configuration have not been verified. Do not claim parent remote commands work until server configuration, token registration, and actual command delivery are tested.
+- The client config file does not grant server-side send capability. Backend service-account credentials must be stored in a secure server secret manager, never in Git.
+- No inherited Traccar Firebase project configuration is to be restored.
+- Android/iOS signing credentials remain separate and unconfigured; do not commit keystores or `key.properties`.
 
 ## 6. Tracking SDK findings to preserve
 
@@ -167,25 +168,26 @@ The client push handler supports:
 
 `positionSingle` is an existing remote-refresh primitive, not a general device wake-up. It depends on FCM delivery, permissions, OS restrictions, token registration, and server-side push credentials/configuration. It cannot turn on a powered-off device. Live TRAKL Firebase credential presence and actual push delivery have not been verified. Do not expose administrative command privileges directly to parent accounts.
 
-## 7. Identity migration — initial implementation completed
+## 7. Identity migration — completed at source level
 
-Before edits, fetch current file contents/blob SHAs again and inspect all related references. Then implement the approved identity coherently:
+The approved TRAKL Family identity migration is committed and source-checked. Preserve the existing identifiers; do not repeat or partially redo the migration.
 
-1. `android/app/build.gradle.kts`: update `namespace` and `applicationId`.
-2. Android manifest: update app label and custom URL scheme.
-3. iOS `Info.plist`: update display name, custom URL scheme, and background task identifier to the new namespace plus `.heartbeat`.
-4. iOS `project.pbxproj`: update Runner bundle ID and remove/neutralize inherited development-team assignments pending the owner's signing setup. Review test target identifiers separately.
-5. Flutter `pubspec.yaml`: decide and implement the new Dart package name; search all `package:traccar_client/` imports and generated references before renaming.
-6. Update README and remaining user-facing product identity.
-7. Search the repository for inherited Traccar app identifiers, Firebase project references, URLs, analytics/crash reporting configuration, and branding. Separate upstream attribution/documentation from active app identity; do not indiscriminately replace every mention of Traccar.
-8. Do not change Firebase configuration to fake values. Keep the Firebase-dependent build blocked or provide a deliberately designed safe development stub until TRAKL Family Firebase is configured.
-9. Commit only to `trakl-production`.
-10. Run Flutter dependency resolution, static analysis, and Android build when tooling/configuration permit. Report exact commands and results. Do not claim iOS build validation from a non-macOS environment.
+The next validation work is:
+1. Run `flutter pub get` and inspect generated dependency resolution / `pubspec.lock`.
+2. Run `flutter analyze`.
+3. Build the Android debug APK.
+4. Resolve any compile or plugin integration errors found by those commands.
+5. Register iOS in the dedicated Firebase project and integrate its configuration only after Android validation.
+6. Verify FCM token registration and actual push delivery separately from build success.
+
+Do not claim a successful build, static analysis, or push test until the relevant command/test has actually completed.
 
 ## 8. Other confirmed / unconfirmed boundaries
 
-- Initial Android/iOS/Flutter application identity migration has been committed; post-commit validation remains pending.
-- No TRAKL Family Firebase project has been configured.
+- Android/iOS/Flutter application identity migration is committed and source-checked.
+- Dedicated TRAKL Family Firebase project exists; Android registration and client configuration are integrated at source level.
+- Firebase Android build and FCM delivery remain unverified.
+- iOS Firebase registration/configuration remains pending.
 - No new signing credentials have been established.
 - No Android/iOS release has been built and validated in this work session.
 - No release has been published and no production backend/service/database/account/device has been changed.
@@ -201,14 +203,15 @@ The backend, its production Fly.io service, database, and web frontend are separ
 
 ## 10. Immediate next-session checklist
 
-1. Verify the identity migration and Firebase isolation against the committed tree; resolve any remaining old app identifiers in active build configuration.
-2. Run Flutter dependency resolution and static analysis; run an Android build if the available environment supports it.
-3. Create/identify the TRAKL Family Firebase project and register the approved Android/iOS identifiers before re-enabling push or crash reporting.
-4. Add the owner's correct Apple and Android signing setup only when available.
-5. Update this handover with actual test results and any remaining blockers.
+1. Run Flutter dependency resolution and static analysis against the current branch.
+2. Build the Android debug APK and resolve any Firebase/Gradle/plugin issues.
+3. Test Android FCM token registration against the TRAKL endpoint using a configured test device.
+4. Verify backend Firebase sender credentials/configuration securely, then test an authorized `positionSingle` command.
+5. Register the iOS app using the same approved bundle identifier and add its configuration in a separate reviewed change.
+6. Add owner signing credentials only through secure local/CI secret handling.
+7. Update this handover with actual build/test outcomes.
 
-**Current immediate state:** namespace approved; identity migration pending; Firebase replacement and signing setup pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured but successful run not yet confirmed.
-
+**Current immediate state:** app identity migration committed; Android Firebase client configuration and SDK startup committed but unverified by build; iOS Firebase pending; signing pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured.
 
 ### Post-commit verification — 2026-12-16
 
@@ -220,3 +223,18 @@ The backend, its production Fly.io service, database, and web frontend are separ
 - Confirmed `main.dart` no longer initializes Firebase, configures Crashlytics, or starts push registration. Push implementation remains dormant pending TRAKL Family Firebase setup.
 - GitHub Actions API currently reports zero workflow runs for `trakl-production`; the analysis workflow is present, but no CI execution/result is available yet.
 - Flutter dependency resolution, static analysis, and Android/iOS builds have not been executed in this session. Treat the identity changes as committed and source-checked, not build-validated.
+
+
+### Android Firebase integration — 2026-12-16
+
+Source changes committed on `trakl-production`:
+- `b0e5263718ad5b7b2c4714d367cb48128ea0a514` — declare Google Services Gradle plugin.
+- `27659da5b215b7c8325b1f1b05c0e6ac5e4221a4` — apply Google Services plugin to Android app module.
+- `41225b77b6a85a5423874e8ffd9b444e510d9d80` — add dedicated TRAKL Family `google-services.json`.
+- `02c9f66e0844ceaf73c3918c1dd10e87bae924e9` — initialize Firebase and start push service on Android.
+
+Post-commit re-fetch confirmed the Gradle plugin declarations, Firebase project/package identifiers, and Android-only Firebase startup in `lib/main.dart`. The app already declared Firebase Core and Messaging Flutter packages, so `pubspec.yaml` was not changed.
+
+GitHub Actions currently reports zero runs for `trakl-production`; therefore there is no CI validation result. Flutter dependency resolution, static analysis, Android build, token registration, and FCM delivery have not been run/verified. Treat this integration as implemented at source level only.
+
+iOS initialization remains gated until iOS is registered in the same dedicated Firebase project and its own configuration is integrated.
