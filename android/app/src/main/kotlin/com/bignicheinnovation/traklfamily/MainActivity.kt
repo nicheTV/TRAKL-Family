@@ -1,4 +1,4 @@
-package org.traccar.client
+package com.bignicheinnovation.traklfamily
 
 import io.flutter.embedding.android.FlutterActivity
 

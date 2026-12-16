@@ -167,7 +167,7 @@ The client push handler supports:
 
 `positionSingle` is an existing remote-refresh primitive, not a general device wake-up. It depends on FCM delivery, permissions, OS restrictions, token registration, and server-side push credentials/configuration. It cannot turn on a powered-off device. Live TRAKL Firebase credential presence and actual push delivery have not been verified. Do not expose administrative command privileges directly to parent accounts.
 
-## 7. Identity migration — next engineering task
+## 7. Identity migration — initial implementation completed
 
 Before edits, fetch current file contents/blob SHAs again and inspect all related references. Then implement the approved identity coherently:
 
@@ -184,7 +184,7 @@ Before edits, fetch current file contents/blob SHAs again and inspect all relate
 
 ## 8. Other confirmed / unconfirmed boundaries
 
-- No application identity files have yet been changed following the user's namespace approval.
+- Initial Android/iOS/Flutter application identity migration has been committed; post-commit validation remains pending.
 - No TRAKL Family Firebase project has been configured.
 - No new signing credentials have been established.
 - No Android/iOS release has been built and validated in this work session.
@@ -201,13 +201,10 @@ The backend, its production Fly.io service, database, and web frontend are separ
 
 ## 10. Immediate next-session checklist
 
-1. Pull this handover and inspect current `trakl-production` HEAD.
-2. Re-fetch exact current contents and blob SHAs for Android Gradle, Android manifest, iOS Info.plist, iOS project, pubspec, README, and Firebase initialization/config files.
-3. Complete a targeted repository-wide search for old identifiers and package imports.
-4. Implement the approved app identity migration as a coherent, reviewable change.
-5. Establish safe Firebase interim behavior; request/await real TRAKL Family Firebase configuration before enabling push/crash/analytics integration.
-6. Remove inherited Apple team configuration pending correct signing identity.
-7. Run and record analysis/build checks that can genuinely be executed.
-8. Update this handover after each material change and before handing work to another session.
+1. Verify the identity migration and Firebase isolation against the committed tree; resolve any remaining old app identifiers in active build configuration.
+2. Run Flutter dependency resolution and static analysis; run an Android build if the available environment supports it.
+3. Create/identify the TRAKL Family Firebase project and register the approved Android/iOS identifiers before re-enabling push or crash reporting.
+4. Add the owner's correct Apple and Android signing setup only when available.
+5. Update this handover with actual test results and any remaining blockers.
 
 **Current immediate state:** namespace approved; identity migration pending; Firebase replacement and signing setup pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured but successful run not yet confirmed.

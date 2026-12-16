@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:traccar_client/main.dart';
-import 'package:traccar_client/password_service.dart';
-import 'package:traccar_client/preferences.dart';
+import 'package:trakl_family/main.dart';
+import 'package:trakl_family/password_service.dart';
+import 'package:trakl_family/preferences.dart';
 
 import 'geolocation_service.dart';
 import 'l10n/app_localizations.dart';

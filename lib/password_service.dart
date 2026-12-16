@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:traccar_client/l10n/app_localizations.dart';
-import 'package:traccar_client/preferences.dart';
+import 'package:trakl_family/l10n/app_localizations.dart';
+import 'package:trakl_family/preferences.dart';
 
 class PasswordService {
   static final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();

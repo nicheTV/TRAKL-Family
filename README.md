@@ -1,38 +1,32 @@
-# [Traccar Client app](https://www.traccar.org/client)
+# TRAKL Family
 
-[![Get it on Google Play](https://www.tananaev.com/badges/google-play.svg)](https://play.google.com/store/apps/details?id=org.traccar.client) [![Download on the App Store](https://www.tananaev.com/badges/app-store.svg)](https://itunes.apple.com/app/traccar-client/id843156974)
+TRAKL Family is the branded Android and iOS companion client for the TRAKL family location-tracking service.
 
-## Overview
+The application is based on the open-source Traccar Client codebase and retains applicable upstream licensing and attribution. The tracking client is configured to communicate with a TRAKL-managed tracking server; service access, account provisioning, and family permissions are controlled by TRAKL.
 
-Traccar Client is a GPS tracking app for Android and iOS. It runs in the background and sends location updates to your own server running [Traccar](https://github.com/traccar/traccar), the open-source GPS tracking platform.
+## Current development status
 
-- **Real-time Tracking**: See your device’s location on your private server in real time.
-- **Open-Source**: 100% free and open-source, with no ads or tracking.
-- **Customizable**: Configure update intervals, accuracy, and data usage to fit your needs.
-- **Privacy First**: Your location data is sent only to your chosen server—never to third parties.
-- **Easy Integration**: Designed to work seamlessly with the Traccar server and many third-party GPS tracking platforms.
-
-Just enter your server address, grant location permissions, and the app will automatically send periodic location reports in the background.
-
-Don't have a Traccar server yet? [Try the live demo](https://www.traccar.org/demo-server/) or see the [installation guides](https://www.traccar.org/install-vps/) to set up your own for free.
-
-| Client App |
-|---|
-| <img src=".github/screenshot.png" alt="Traccar Client app" width="200"> |
+- Android application ID / namespace: `com.bignicheinnovation.traklfamily`
+- iOS bundle identifier: `com.bignicheinnovation.traklfamily`
+- Display name: **TRAKL Family**
+- Tracking functionality is based on the Traccar Client SDK.
+- Firebase push registration and crash reporting are intentionally disabled pending creation and configuration of the TRAKL Family Firebase project.
+- No automatic store publishing is configured in this repository.
 
 ## Build
 
-Standard Flutter project:
+This is a Flutter project.
 
 ```shell
 flutter pub get
+flutter analyze
 flutter run
 ```
 
-## Team
+Android builds require the Android SDK and a configured Flutter toolchain. iOS builds require macOS and Xcode. Release signing credentials must be supplied locally and must never be committed.
 
-- Anton Tananaev ([anton@traccar.org](mailto:anton@traccar.org))
+## Upstream source and license
 
-## License
+This project derives from [Traccar Client](https://github.com/traccar/traccar-client), by Anton Tananaev. Upstream source changes are reviewed and integrated deliberately; this repository is independently maintained.
 
-Apache License, Version 2.0. See [LICENSE.txt](https://github.com/traccar/traccar-client/blob/master/LICENSE.txt) for details.
+The inherited source is distributed under the Apache License, Version 2.0. See [LICENSE.txt](LICENSE.txt) for the license text. Traccar names and marks remain the property of their respective owner; TRAKL Family is a separate product identity.
