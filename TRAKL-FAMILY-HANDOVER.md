@@ -53,7 +53,7 @@ Confirmed repository facts from the prior inspection:
 3. Removed inherited manual Transifex translation automation, which pulled translations and pushed commits under an upstream bot identity.
    - Commit: `d1146cd9ba3ffdb5952c041371090424fea55df3`
 
-The analysis workflow currently remains; the inherited release and translation workflows were confirmed absent after deletion. Deleting the release workflow does not itself cancel any run that may already have been queued or started; no such run status was verified.
+The analysis workflow currently remains; the inherited release and translation workflows were confirmed absent after deletion. A manual-only `.github/workflows/ios-simulator-build.yml` workflow has now been added; it uses a macOS GitHub-hosted runner, resolves Flutter dependencies, builds `Runner.app` for the iOS Simulator without signing, and uploads the simulator app as a seven-day artifact. It requires no Apple Developer credentials and has not yet been dispatched or run. Deleting the release workflow does not itself cancel any run that may already have been queued or started; no such run status was verified.
 
 The user inspected GitHub Actions repository secrets, variables, environments, and environment secrets/variables and reported that none were retained. This is user-reported, not independently verified through the GitHub API. Do not attempt to retrieve secrets. Add only the minimum required credentials after the app's own Firebase and signing setup is ready.
 
@@ -106,7 +106,7 @@ The Firebase client config contains an API key intended to be embedded in the An
 ### Platform and operational boundaries
 
 - Android Firebase configuration is **implemented but not build-validated**.
-- iOS is registered in the same dedicated Firebase project with bundle ID `com.bignicheinnovation.traklfamily`. Its `GoogleService-Info.plist` is committed at `ios/Runner/GoogleService-Info.plist`, referenced by the Xcode Runner target, and iOS Firebase initialization/push startup are enabled. This integration is source-configured but not build-validated.
+- iOS is registered in the same dedicated Firebase project with bundle ID `com.bignicheinnovation.traklfamily`. Its `GoogleService-Info.plist` is committed at `ios/Runner/GoogleService-Info.plist` and referenced by the Xcode Runner target. Firebase Core initializes on iOS, while `PushService.init()` is deliberately not called on iOS until APNs/signing access is restored. This integration is source-configured but not build-validated.
 - Firebase Analytics, Gemini, Crashlytics, and other optional products have not been enabled or integrated.
 - The existing push handler supports Traccar client commands, but FCM delivery is not yet proven end-to-end.
 - Successful token upload depends on a valid device ID and server URL in app preferences and a reachable compatible TRAKL server endpoint.
@@ -182,7 +182,7 @@ The next validation work is:
 4. Resolve any compile or plugin integration errors found by those commands.
 5. Build and validate the iOS target without code signing first (simulator build on macOS/Xcode); APNs is not a prerequisite for compilation.
 6. When Apple Developer access returns, configure APNs and signing/provisioning, then validate iOS device install, APNs registration, FCM token upload, and authorized push delivery.
-6. Verify FCM token registration and actual push delivery separately from build success.
+7. Verify FCM token registration and actual push delivery separately from build success.
 
 Do not claim a successful build, static analysis, or push test until the relevant command/test has actually completed.
 
