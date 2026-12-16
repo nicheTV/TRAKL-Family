@@ -96,8 +96,8 @@ Android Firebase SDK integration is now source-configured:
 - `android/build.gradle.kts` declares Google Services Gradle plugin version `4.6.0` with `apply false`.
 - `android/app/build.gradle.kts` applies `com.google.gms.google-services`.
 - `pubspec.yaml` already contained `firebase_core: ^5.0.0` and `firebase_messaging: ^17.0.0`; no duplicate dependencies were added.
-- `lib/main.dart` calls `Firebase.initializeApp()` on Android only.
-- Android post-frame startup calls the existing `PushService.init()`, which requests notification permission, registers the background handler, listens for messages/Firebase Installation ID registration, and attempts FID upload through the existing client flow.
+- `lib/main.dart` calls `Firebase.initializeApp()` on Android and iOS, each using its platform-specific native configuration.
+- Android and iOS post-frame startup call the existing `PushService.init()`, which requests notification permission, registers the background handler, listens for messages/Firebase Installation ID registration, and attempts FID upload through the existing client flow.
 - `android/app/src/main/AndroidManifest.xml` enables `firebase_messaging_installation_id_enabled=true`, required by the Firebase Messaging 17.x FID registration API.
 
 The Firebase client config contains an API key intended to be embedded in the Android client. It is not a private service-account key. Configure appropriate API restrictions in Google Cloud/Firebase; never place service-account private keys, signing keys, or private credentials in this repository.
@@ -105,7 +105,7 @@ The Firebase client config contains an API key intended to be embedded in the An
 ### Platform and operational boundaries
 
 - Android Firebase configuration is **implemented but not build-validated**.
-- iOS has not yet been registered in this Firebase project; do not initialize Firebase on iOS until its own `GoogleService-Info.plist` and Flutter/native configuration are added.
+- iOS is registered in the same dedicated Firebase project with bundle ID `com.bignicheinnovation.traklfamily`. Its `GoogleService-Info.plist` is committed at `ios/Runner/GoogleService-Info.plist`, referenced by the Xcode Runner target, and iOS Firebase initialization/push startup are enabled. This integration is source-configured but not build-validated.
 - Firebase Analytics, Gemini, Crashlytics, and other optional products have not been enabled or integrated.
 - The existing push handler supports Traccar client commands, but FCM delivery is not yet proven end-to-end.
 - Successful token upload depends on a valid device ID and server URL in app preferences and a reachable compatible TRAKL server endpoint.
@@ -179,7 +179,7 @@ The next validation work is:
 2. Run `flutter analyze`.
 3. Build the Android debug APK.
 4. Resolve any compile or plugin integration errors found by those commands.
-5. Register iOS in the dedicated Firebase project and integrate its configuration only after Android validation.
+5. Configure the APNs authentication key in Firebase Cloud Messaging, then validate iOS build, APNs registration, FCM token upload, and authorized push delivery.
 6. Verify FCM token registration and actual push delivery separately from build success.
 
 Do not claim a successful build, static analysis, or push test until the relevant command/test has actually completed.
@@ -187,9 +187,9 @@ Do not claim a successful build, static analysis, or push test until the relevan
 ## 8. Other confirmed / unconfirmed boundaries
 
 - Android/iOS/Flutter application identity migration is committed and source-checked.
-- Dedicated TRAKL Family Firebase project exists; Android registration and client configuration are integrated at source level.
+- Dedicated TRAKL Family Firebase project has Android and iOS registrations; both platform client configurations and Flutter startup are integrated at source level.
 - Firebase Android build and FCM delivery remain unverified.
-- iOS Firebase registration/configuration remains pending.
+- iOS Firebase registration/configuration is integrated at source level; APNs credentials, Apple signing, and build/runtime validation remain pending.
 - No new signing credentials have been established.
 - No Android/iOS release has been built and validated in this work session.
 - No release has been published and no production backend/service/database/account/device has been changed.
@@ -209,11 +209,11 @@ The backend, its production Fly.io service, database, and web frontend are separ
 2. Build the Android debug APK and resolve any Firebase/Gradle/plugin issues.
 3. Test Android FCM token registration against the TRAKL endpoint using a configured test device.
 4. Verify backend Firebase sender credentials/configuration securely, then test an authorized `positionSingle` command.
-5. Register the iOS app using the same approved bundle identifier and add its configuration in a separate reviewed change.
+5. Upload an Apple APNs authentication key to Firebase Cloud Messaging (owner action), configure valid Apple signing/provisioning, then build and test iOS push.
 6. Add owner signing credentials only through secure local/CI secret handling.
 7. Update this handover with actual build/test outcomes.
 
-**Current immediate state:** app identity migration committed; Android Firebase client configuration and SDK startup committed but unverified by build; iOS Firebase pending; signing pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured.
+**Current immediate state:** app identity migration committed; Android and iOS Firebase client configuration and SDK startup committed but unverified by build; APNs credentials and Apple signing pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured.
 
 ### Post-commit verification — 2026-12-16
 
@@ -223,8 +223,35 @@ The backend, its production Fly.io service, database, and web frontend are separ
 - Android manifest was updated to enable Firebase Installation ID registration, required by firebase_messaging 17.x.
 - Current TRAKL backend source was inspected without modifying it: `FirebaseCommandSender` supports FIDs through `MulticastMessage.addFid()` for 22-character IDs; the OsmAnd decoder accepts `notificationToken` and calls `updateNotificationToken()`. This verifies source-level protocol compatibility, not live server credentials or delivery.
 - The supplied Firebase configuration was checked: project ID `trakl-family`, project number `989739099824`, and Android package `com.bignicheinnovation.traklfamily`.
-- `lib/main.dart` initializes Firebase on Android and starts the existing PushService after the first frame. iOS initialization remains gated pending iOS Firebase registration/configuration.
+- `lib/main.dart` initializes Firebase on Android and iOS and starts the existing PushService after the first frame on both platforms.
 - Existing Flutter dependencies already include Firebase Core and Firebase Messaging; no duplicate dependencies were added.
 - GitHub Actions currently reports zero runs for `trakl-production`. No successful CI result is available.
 - Flutter dependency resolution, static analysis, Android/iOS builds, FCM token registration, and end-to-end push delivery have not been executed or verified. The Firebase integration is committed and source-checked, not build-validated.
 - No production backend, database, customer account, device, Play Store, or App Store action was performed.
+
+
+### iOS Firebase integration — 2026-12-16
+
+The owner supplied the iOS Firebase configuration. The plist was parsed and its identity fields verified:
+- Project ID: `trakl-family`
+- Sender/project number: `989739099824`
+- iOS Firebase app ID: `1:989739099824:ios:6acd2374ee5a97b4683d75`
+- Bundle ID: `com.bignicheinnovation.traklfamily`
+
+Source changes committed on `trakl-production`:
+- Added `ios/Runner/GoogleService-Info.plist` using the exact Xcode/Firebase filename.
+- Added a PBXFileReference and PBXBuildFile entry and included the plist in the Runner target's Resources build phase.
+- Updated `lib/main.dart` to initialize Firebase on both Android and iOS using their respective native configuration files.
+- Enabled the existing `PushService.init()` on both Android and iOS after the first frame.
+- Preserved the existing `UIBackgroundModes` entries, including `remote-notification`, and the existing `aps-environment=development` entitlement.
+- Removed the inherited Xcode Crashlytics symbol-upload build phase because Crashlytics is not integrated in this product and that script would introduce an unnecessary FlutterFire CLI/build dependency.
+
+iOS push boundary:
+- Firebase Messaging permission request and registration are now invoked by the shared Flutter push service on iOS.
+- The Apple Push Notification service (APNs) authentication key has not yet been uploaded to Firebase. The owner must create an APNs key in the Apple Developer account and upload the `.p8` key, Key ID, and Team ID in Firebase Console → Project settings → Cloud Messaging. Do not commit the `.p8` key or send it in chat.
+- The current Runner entitlement declares the development APNs environment. Actual signed builds require an Apple Developer team, an App ID with Push Notifications capability, and matching provisioning/signing. Production signing must use the production APNs entitlement generated by the selected provisioning profile; do not hardcode a production entitlement without provisioning.
+- The Xcode project already has remote-notification background mode. Background/silent push behavior still requires device-level testing and correct APNs payload delivery.
+- No iOS build, device install, APNs registration, FCM token upload, or end-to-end push delivery has been run. These changes are **implemented but unverified**.
+- The Firebase plist contains a client API key; it is expected in a client app configuration. Never add private APNs keys, Apple signing credentials, or Firebase service-account keys to Git.
+
+The iOS Xcode project also had an inherited Crashlytics symbol-upload build phase despite Crashlytics not being included in the app dependencies. That inactive phase was removed; Firebase Core and Messaging remain enabled.
