@@ -49,7 +49,7 @@ Confirmed repository facts from the prior inspection:
    - Commit: `65bf9d1cd3fc9988ea384fb238aeb4d263e81f72`
    - Workflow name: `Flutter Analyze`
    - Steps: checkout, Flutter stable setup, `flutter pub get`, `flutter analyze`.
-   - Workflow was confirmed active in GitHub; a successful run has not been verified.
+   - Workflow was confirmed active. A successful run was verified on 2026-12-16: run `49738641651`, triggered by push to commit `644e709fe2532bd9f1020f73ac9882a4e79a42a3`; `flutter pub get` and `flutter analyze` both completed successfully.
 3. Removed inherited manual Transifex translation automation, which pulled translations and pushed commits under an upstream bot identity.
    - Commit: `d1146cd9ba3ffdb5952c041371090424fea55df3`
 
@@ -77,7 +77,7 @@ Current Android Gradle source has:
 - `namespace = "com.bignicheinnovation.traklfamily"`
 - `applicationId = "com.bignicheinnovation.traklfamily"`
 
-The Android and iOS app identities are source-level verified. A successful iOS Simulator debug build was verified on GitHub Actions (run `49736140489`, commit `19350d18a49a3546171d4b324c2beab6d79e210e`). Android debug build and `flutter analyze` remain unverified.
+The Android and iOS app identities are source-level verified. A successful iOS Simulator debug build was verified on GitHub Actions (run `49736140489`, commit `19350d18a49a3546171d4b324c2beab6d79e210e`). Android debug build remains unverified. Flutter dependency resolution and `flutter analyze` succeeded in GitHub Actions run `49738641651`.
 
 ## 5. Firebase and signing boundary
 
@@ -176,13 +176,12 @@ The client push handler supports:
 The approved TRAKL Family identity migration is committed and source-checked. Preserve the existing identifiers; do not repeat or partially redo the migration.
 
 The next validation work is:
-1. Run `flutter pub get` and inspect generated dependency resolution / `pubspec.lock`.
-2. Run `flutter analyze`.
-3. Build the Android debug APK.
-4. Resolve any compile or plugin integration errors found by those commands.
-5. Build and validate the iOS target without code signing first (simulator build on macOS/Xcode); APNs is not a prerequisite for compilation.
-6. When Apple Developer access returns, configure APNs and signing/provisioning, then validate iOS device install, APNs registration, FCM token upload, and authorized push delivery.
-7. Verify FCM token registration and actual push delivery separately from build success.
+1. Build the Android debug APK and resolve any Firebase/Gradle/plugin integration issues.
+2. Re-run the iOS Simulator build against the latest source after the heartbeat identifier and APNs-entitlement cleanup. The earlier simulator build succeeded before those corrections.
+3. Inspect and align the app's initial tracking defaults with the approved policy before device-level tracking tests. Current source defaults are Accuracy MEDIUM, Distance 75 m, Interval 300 s, and Heartbeat 0; with Distance above zero, the SDK does not operate in timed-interval mode. The intended target is Accuracy HIGH, Distance 0 m, default Interval 300 s, preferred 200 s, and a 150 s minimum.
+4. When Apple Developer access returns, configure signing/provisioning. APNs can remain disabled until iOS push is required.
+5. Verify iOS foreground/background location behavior on a physical iPhone; simulator compilation does not prove runtime tracking.
+6. Verify Android FCM token registration and actual push delivery separately from build success.
 
 Do not claim a successful build, static analysis, or push test until the relevant command/test has actually completed.
 
@@ -207,17 +206,17 @@ The backend, its production Fly.io service, database, and web frontend are separ
 
 ## 10. Immediate next-session checklist
 
-1. Run Flutter dependency resolution and static analysis against the current branch.
+1. Flutter dependency resolution and `flutter analyze` succeeded in GitHub Actions run `49738641651` on commit `644e709fe2532bd9f1020f73ac9882a4e79a42a3`.
 2. Build the Android debug APK and resolve any Firebase/Gradle/plugin issues.
 3. Test Android FCM token registration against the TRAKL endpoint using a configured test device.
 4. Verify backend Firebase sender credentials/configuration securely, then test an authorized `positionSingle` command.
-5. Produce a macOS/Xcode iOS simulator build with code signing disabled; this validates the iOS compile path without an Apple Developer account.
+5. Re-run the manual macOS/Xcode iOS Simulator build against the latest post-correction source. The first simulator build succeeded before the heartbeat/APNs configuration cleanup.
 6. For a physical iPhone install or distributable device IPA, obtain Apple Developer access and configure signing/provisioning. APNs can remain disabled until push delivery is required.
 7. Later, upload the APNs authentication key to Firebase Cloud Messaging and test iOS push independently of build success.
 8. Add owner signing credentials only through secure local/CI secret handling.
 7. Update this handover with actual build/test outcomes.
 
-**Current immediate state:** app identity migration committed; Android Firebase client configuration and push startup are implemented but unverified by build; iOS Firebase Core configuration is integrated while iOS push startup is intentionally deferred; APNs and Apple signing remain pending; inherited release and translation workflows removed; restricted Flutter analysis workflow configured.
+**Current immediate state:** approved app identity and dedicated Firebase client configuration are committed; `flutter pub get` and `flutter analyze` passed in GitHub Actions run `49738641651`; first iOS Simulator build passed in run `49736140489` but predates the latest iOS configuration corrections; Android debug build and runtime tracking remain unverified; iOS push is intentionally deferred and APNs/signing remain pending; inherited release and translation workflows are removed.
 
 ### Post-commit verification — 2026-12-16
 
@@ -227,10 +226,10 @@ The backend, its production Fly.io service, database, and web frontend are separ
 - Android manifest was updated to enable Firebase Installation ID registration, required by firebase_messaging 17.x.
 - Current TRAKL backend source was inspected without modifying it: `FirebaseCommandSender` supports FIDs through `MulticastMessage.addFid()` for 22-character IDs; the OsmAnd decoder accepts `notificationToken` and calls `updateNotificationToken()`. This verifies source-level protocol compatibility, not live server credentials or delivery.
 - The supplied Firebase configuration was checked: project ID `trakl-family`, project number `989739099824`, and Android package `com.bignicheinnovation.traklfamily`.
-- `lib/main.dart` initializes Firebase on Android and iOS and starts the existing PushService after the first frame on both platforms.
+- `lib/main.dart` initializes Firebase Core on Android and iOS, but starts `PushService.init()` only on Android. iOS push registration remains intentionally deferred.
 - Existing Flutter dependencies already include Firebase Core and Firebase Messaging; no duplicate dependencies were added.
-- GitHub Actions currently reports zero runs for `trakl-production`. No successful CI result is available.
-- Flutter dependency resolution, static analysis, Android/iOS builds, FCM token registration, and end-to-end push delivery have not been executed or verified. The Firebase integration is committed and source-checked, not build-validated.
+- GitHub Actions Flutter Analyze run `49738641651` completed successfully on 2026-12-16; both dependency resolution and static analysis passed.
+- Flutter dependency resolution and static analysis have passed in run `49738641651`. Android debug build and FCM token registration/delivery remain unverified. The first iOS Simulator build passed in run `49736140489`; a fresh simulator build is required after the latest iOS configuration cleanup.
 - No production backend, database, customer account, device, Play Store, or App Store action was performed.
 
 
