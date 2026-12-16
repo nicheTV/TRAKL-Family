@@ -215,26 +215,12 @@ The backend, its production Fly.io service, database, and web frontend are separ
 
 ### Post-commit verification — 2026-12-16
 
-- Re-fetched Android Gradle, Android manifest, iOS Info.plist, iOS Xcode project, pubspec, Flutter entry point, and handover from `trakl-production` after the identity commit.
-- Confirmed the approved identifier is present in Android Gradle, Android manifest, iOS Info.plist, and iOS Runner/RunnerTests bundle settings.
-- Confirmed no inherited `DEVELOPMENT_TEAM` assignment or Google service plist reference remains in the Xcode project.
-- Confirmed the inherited Android Firebase JSON, iOS Firebase plist, FlutterFire options, Firebase CLI project map, and old Android MainActivity path all return HTTP 404 from the branch. New MainActivity is present at the approved Kotlin package path.
-- Scanned all top-level Dart source files under `lib/` for old Dart package imports; all occurrences were migrated to `package:trakl_family/`.
-- Confirmed `main.dart` no longer initializes Firebase, configures Crashlytics, or starts push registration. Push implementation remains dormant pending TRAKL Family Firebase setup.
-- GitHub Actions API currently reports zero workflow runs for `trakl-production`; the analysis workflow is present, but no CI execution/result is available yet.
-- Flutter dependency resolution, static analysis, and Android/iOS builds have not been executed in this session. Treat the identity changes as committed and source-checked, not build-validated.
-
-
-### Android Firebase integration — 2026-12-16
-
-Source changes committed on `trakl-production`:
-- `b0e5263718ad5b7b2c4714d367cb48128ea0a514` — declare Google Services Gradle plugin.
-- `27659da5b215b7c8325b1f1b05c0e6ac5e4221a4` — apply Google Services plugin to Android app module.
-- `41225b77b6a85a5423874e8ffd9b444e510d9d80` — add dedicated TRAKL Family `google-services.json`.
-- `02c9f66e0844ceaf73c3918c1dd10e87bae924e9` — initialize Firebase and start push service on Android.
-
-Post-commit re-fetch confirmed the Gradle plugin declarations, Firebase project/package identifiers, and Android-only Firebase startup in `lib/main.dart`. The app already declared Firebase Core and Messaging Flutter packages, so `pubspec.yaml` was not changed.
-
-GitHub Actions currently reports zero runs for `trakl-production`; therefore there is no CI validation result. Flutter dependency resolution, static analysis, Android build, token registration, and FCM delivery have not been run/verified. Treat this integration as implemented at source level only.
-
-iOS initialization remains gated until iOS is registered in the same dedicated Firebase project and its own configuration is integrated.
+- Identity migration was verified by re-fetching the Android Gradle files, Android manifest, iOS Info.plist, iOS Xcode project, pubspec, Flutter entry point, and handover. Approved app identifiers and Dart package imports were confirmed in the relevant source files.
+- Inherited Traccar Firebase configuration was removed during identity isolation. The new TRAKL Family Android Firebase config has since been added at `android/app/google-services.json`.
+- Android Firebase Gradle integration was re-fetched and confirmed: Google Services plugin version `4.6.0` is declared in the Android root Gradle file and applied to the app module.
+- The supplied Firebase configuration was checked: project ID `trakl-family`, project number `989739099824`, and Android package `com.bignicheinnovation.traklfamily`.
+- `lib/main.dart` initializes Firebase on Android and starts the existing PushService after the first frame. iOS initialization remains gated pending iOS Firebase registration/configuration.
+- Existing Flutter dependencies already include Firebase Core and Firebase Messaging; no duplicate dependencies were added.
+- GitHub Actions currently reports zero runs for `trakl-production`. No successful CI result is available.
+- Flutter dependency resolution, static analysis, Android/iOS builds, FCM token registration, and end-to-end push delivery have not been executed or verified. The Firebase integration is committed and source-checked, not build-validated.
+- No production backend, database, customer account, device, Play Store, or App Store action was performed.
