@@ -359,3 +359,21 @@ The backend customer, account, user, group, fleet and device security architectu
 4. When Family tracking resumes, establish a repeatable baseline using the recorded 300 s / 120 s / 75 m settings before tuning.
 
 **No Family app source, Firebase configuration, push behavior, production backend, database, customer account, device, or deployment was changed as part of this status update.**
+---
+
+## 12. Family account role clarification — 2026-12-16
+
+The owner clarified that Family owners do not need to manage people. In the Family product, the authorized adults are the parents and guardians themselves; there is no separate Family Owner/Family Manager role that should receive user-management powers.
+
+Current design direction:
+- A household is represented by a Family customer/account container.
+- Each parent/guardian is an ordinary authenticated user associated with that household and explicitly authorized for the relevant child devices/resources.
+- Parents/guardians do not receive Traccar manager status, userLimit, or broad account-management permissions merely because they are parents/guardians.
+- Child phones are device records associated with the household; an elevated child user account is not required merely to establish tracking.
+- TRAKL-controlled provisioning handles initial setup and adult access invitations/revocation initially.
+- A future parent-initiated guardian invitation can be considered only as a narrowly scoped, auditable feature if a real requirement emerges; it must not require broad manager privileges.
+- Multiple parents/guardians can be associated with the same household. Their access can be granted/revoked independently.
+
+Repeatable setup direction: use a reusable Family onboarding template/profile to create real household records, groups, initial adult associations and device assignments. Do not populate production with fake placeholder households/users/devices. The reusable template is configuration; each provisioned household is a real customer instance with its own security boundary.
+
+This is a design clarification only. Family tracking remains paused pending the better-connected repeat test, and the camera feature remains deferred. No Family app source, Firebase configuration, tracking setting, backend schema, customer record or production permission was changed.
