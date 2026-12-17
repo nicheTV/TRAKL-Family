@@ -298,3 +298,64 @@ Configuration corrections committed after the first successful simulator build:
 3. Removed the unused APNs `Runner.entitlements` file and all three Xcode `CODE_SIGN_ENTITLEMENTS` build-setting references. This avoids carrying an APNs signing entitlement into a build that has no iOS push capability configured. Add the correct APNs capability and signing entitlement later when push is deliberately enabled.
 
 These configuration corrections are committed on `trakl-production`, but a new simulator build has not yet been run against the post-correction commit. Do not mark the latest commit build-verified until that workflow succeeds.
+
+---
+
+## 11. Current owner decisions and test status — 2026-12-16
+
+**This section supersedes earlier immediate-next-session checklists wherever they conflict with the current owner direction below.**
+
+### Family GPS tracking — PAUSED pending repeat test
+
+The owner has asked to pause further tracking changes until a better network connection is available and a repeat test can be performed. Preserve the current app and backend settings for that comparison. Do not change tracking interval, heartbeat, distance threshold, accuracy, filters, buffering, or backend settings in the meantime.
+
+Latest recorded test configuration:
+- Location interval: **300 seconds**.
+- Heartbeat: **120 seconds**.
+- Distance threshold: **75 m**.
+
+Latest user-observed results:
+- Some device positions were received and visible in the TRAKL administrator interface.
+- Fix-time values updated, and position replay was available.
+- Intermittent gaps in received fixes/updates remain unexplained.
+- Weak connectivity or VPN behavior may contribute, but this has not been isolated or established as the root cause.
+- The earlier parent-to-child view test on another Android device was preliminary; no new user/account was created. It does not prove tenant isolation, account provisioning, or production reliability.
+
+Testing discipline on resumption:
+1. Keep the above settings unchanged for the first comparison run.
+2. Record client timestamps, server receive times, displayed fix times, device/network/VPN conditions, and any visible gaps.
+3. Separate location sampling, SDK filtering, local buffering, network delivery, server filtering/ingestion, and UI refresh before assigning cause.
+4. Change one variable at a time only after the baseline comparison.
+5. Do not claim reliability or root cause from a single successful position or replay.
+
+### Camera feature — DEFERRED
+
+- The owner explicitly deferred the camera feature and asked that work continue on the separate backend customer/user/fleet/group architecture.
+- Do not investigate, design, or implement camera functionality now.
+- The historical dashboard Live View item may refer to a camera attached to vehicle-tracking hardware rather than the phone camera. This remains unverified and is not a reason to begin camera work.
+- No emergency silent-view or covert camera capability is to be developed. Any future camera feature must be transparent, permission-based, and visibly active to the device user.
+- Revisit camera only when the owner explicitly returns to that scope.
+
+### iOS push and build boundary — unchanged
+
+- iOS push delivery remains intentionally bypassed/deferred while Apple Developer access and APNs setup are unavailable. This does not block the objective of maintaining a buildable iOS target.
+- Do not turn iOS push back on or add APNs credentials/entitlements until the owner resumes that work and the required Apple access is available.
+- Existing source-level Firebase integration and previously recorded CI results remain subject to the verification qualifications in earlier sections. Do not treat them as proof of current physical-device tracking or push delivery.
+
+### Separate backend workstream — current priority
+
+The backend customer, account, user, group, fleet and device security architecture is being advanced separately in nicheTV/TRAKL, branch trakl-production, documented in Chatgpt Trakl Handoff/TRAKL.md.
+
+- This Family repository remains the mobile client source of truth; do not implement backend tenant/account architecture here.
+- Do not change Family app source or backend tracking pipeline while the tracking test is paused.
+- The backend work may proceed with read-only source audit and design, but production schema, customer data, access-control, billing and deployment changes remain subject to explicit approval.
+- The Family product is one of TRAKL's commercial/product lines, but its customer/guardian/child authorization model must be designed and enforced in the backend, not assumed from the mobile UI.
+
+### Current handover priority
+
+1. Continue the separate TRAKL backend read-only audit and produce the customer/role/resource permission matrix and lifecycle design.
+2. Leave Family tracking settings and source unchanged until the owner can perform a better-connected repeat test.
+3. Do not start camera work.
+4. When Family tracking resumes, establish a repeatable baseline using the recorded 300 s / 120 s / 75 m settings before tuning.
+
+**No Family app source, Firebase configuration, push behavior, production backend, database, customer account, device, or deployment was changed as part of this status update.**
